@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Invoice Studio</title>
+<style>
+:root{--bg:#eef2f5;--ink:#17232d;--muted:#657581;--line:#dce4e9;--teal:#0f766e;--teal2:#14b8a6;--card:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial;color:var(--ink)}
+header{background:#102a2a;color:#fff;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header h1{font-size:21px;margin:0}header span{color:#b7d2cd;font-size:13px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+button{border:0;border-radius:9px;padding:10px 14px;font-weight:650;cursor:pointer;background:#e6eeef;color:#163333}
+button.primary{background:var(--teal2);color:#063b37}button.dark{background:#244747;color:#fff}button.danger{background:#fee2e2;color:#991b1b}
+main{max-width:1180px;margin:22px auto;padding:0 16px;display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:18px}
+.panel,.paper{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 5px 18px #18303b0b}
+.panel{padding:18px;height:max-content}.panel h2{font-size:16px;margin:0 0 13px}
+.group{margin-bottom:18px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:0 0 5px}
+input,textarea,select{width:100%;border:1px solid #cfd9df;border-radius:8px;padding:10px;background:#fff;color:var(--ink);font:inherit;min-width:0}
+textarea{min-height:72px;resize:vertical}
+.field{margin-bottom:10px}
+.paper{padding:30px;min-height:850px}
+.paperhead{display:flex;justify-content:space-between;gap:20px;border-bottom:3px solid var(--teal);padding-bottom:20px}
+.brand h2{font-size:24px;margin:0 0 5px}.brand p,.meta p{margin:2px 0;color:var(--muted);font-size:13px}
+.invoice-title{text-align:right}.invoice-title h1{font-size:34px;letter-spacing:2px;color:var(--teal);margin:0}.invoice-title p{margin:3px 0;color:var(--muted);font-size:13px}
+.parties{display:grid;grid-template-columns:1fr 1fr;gap:25px;padding:24px 0}
+.kicker{font-size:11px;letter-spacing:1px;color:var(--teal);font-weight:800;margin-bottom:8px}
+.party strong{font-size:16px}.party p{margin:3px 0;color:#52616c;white-space:pre-line;font-size:13px}
+table{width:100%;border-collapse:collapse;margin:8px 0 18px}
+th{background:#edf5f4;color:#36504e;text-align:left;font-size:12px;padding:11px 8px}
+td{padding:10px 8px;border-bottom:1px solid #e5eaed;font-size:13px}
+td.num,th.num{text-align:right}td input{padding:7px;border:1px solid #e1e7ea;border-radius:6px}
+.itemdesc{min-width:150px}.qty{width:70px}.price{width:100px}
+.totals{margin-left:auto;width:min(330px,100%)}.totalrow{display:flex;justify-content:space-between;padding:6px 0;color:#52616c}.totalrow.grand{border-top:2px solid var(--teal);margin-top:7px;padding-top:12px;font-size:20px;font-weight:800;color:var(--ink)}
+.foot{display:grid;grid-template-columns:1fr 1fr;gap:22px;border-top:1px solid var(--line);margin-top:32px;padding-top:18px}
+.foot h3{font-size:12px;letter-spacing:.7px;color:var(--teal);margin:0 0 7px}.foot p{font-size:12px;color:#52616c;white-space:pre-line;margin:0}
+.addrow{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
+.saved{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.saved select{margin-bottom:8px}
+.hint{font-size:12px;color:var(--muted);margin:8px 0}
+@media(max-width:900px){main{grid-template-columns:1fr}.paper{order:-1}.panel{order:1}}
+@media(max-width:560px){.paper{padding:18px;min-height:0}.paperhead{flex-direction:column}.invoice-title{text-align:left}.invoice-title h1{font-size:28px}.parties,.foot{grid-template-columns:1fr}.grid2{grid-template-columns:1fr 1fr}td,th{padding:7px 4px;font-size:11px}.itemdesc{min-width:105px}.qty{width:52px}.price{width:78px}}
+@media print{
+ @page{size:A4;margin:14mm}
+ body{background:#fff;font-size:12px}header,.panel,.no-print,.addrow button,.remove-col{display:none!important}
+ main{display:block;max-width:none;margin:0;padding:0}.paper{border:0;box-shadow:none;border-radius:0;padding:0;min-height:0}
+ .paperhead{padding-bottom:14px}.brand h2{font-size:21px}.invoice-title h1{font-size:30px}
+ input,textarea{border:0!important;padding:0!important;background:transparent!important;box-shadow:none!important;appearance:none}
+ td input{font-size:12px}table{page-break-inside:avoid}.foot{page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Invoice Studio</h1><span>Simple, professional invoices for your customers</span></div>
+  <div class="actions no-print">
+    <button class="dark" onclick="newInvoice()">New invoice</button>
+    <button class="dark" onclick="saveInvoice()">Save draft</button>
+    <button class="primary" onclick="makePDF()">Print / Save PDF</button>
+  </div>
+</header>
+<main>
+<section class="paper" id="invoice">
+  <div class="paperhead">
+    <div class="brand">
+      <h2 contenteditable="true" id="previewBusiness">Your Business Name</h2>
+      <p contenteditable="true" id="previewAddress">Business address</p>
+      <p contenteditable="true" id="previewContact">Phone · Email · Website</p>
+    </div>
+    <div class="invoice-title">
+      <h1>INVOICE</h1>
+      <p><b>Invoice #</b> <span id="pNumber">INV-0001</span></p>
+      <p><b>Date:</b> <span id="pDate"></span></p>
+      <p><b>Due:</b> <span id="pDue"></span></p>
+    </div>
+  </div>
+  <div class="parties">
+    <div class="party"><div class="kicker">BILL TO</div><strong id="pCustomer">Customer name</strong><p id="pCustomerInfo">Customer address
+Phone / Email</p></div>
+    <div class="party"><div class="kicker">PAYMENT DETAILS</div><strong id="pPaymentTitle">Payment information</strong><p id="pPayment">Bank name
+Account name
+Account number</p></div>
+  </div>
+  <div class="addrow no-print"><b>Invoice items</b><button class="primary" onclick="addItem()">+ Add item</button></div>
+  <table>
+    <thead><tr><th style="width:48%">DESCRIPTION</th><th class="num">QTY</th><th class="num">UNIT PRICE</th><th class="num">AMOUNT</th><th class="remove-col"></th></tr></thead>
+    <tbody id="items"></tbody>
+  </table>
+  <div class="totals">
+    <div class="totalrow"><span>Subtotal</span><b id="subtotal">RM 0.00</b></div>
+    <div class="totalrow"><span>Discount</span><b id="discountOut">RM 0.00</b></div>
+    <div class="totalrow"><span>Tax</span><b id="taxOut">RM 0.00</b></div>
+    <div class="totalrow grand"><span>TOTAL</span><span id="grand">RM 0.00</span></div>
+  </div>
+  <div class="foot">
+    <div><h3>NOTES</h3><p id="pNotes">Thank you for your business.</p></div>
+    <div><h3>TERMS & CONDITIONS</h3><p id="pTerms">Please make payment by the due date. Kindly include the invoice number as payment reference.</p></div>
+  </div>
+</section>
+<aside class="panel no-print">
+  <div class="group">
+    <h2>Your business details</h2>
+    <div class="field"><label>Business name</label><input id="business" value="Your Business Name" oninput="update()"></div>
+    <div class="field"><label>Address</label><textarea id="businessAddress" oninput="update()">Business address</textarea></div>
+    <div class="field"><label>Phone / Email / Website</label><input id="businessContact" value="Phone · Email · Website" oninput="update()"></div>
+  </div>
+  <div class="group">
+    <h2>Invoice details</h2>
+    <div class="grid2">
+      <div class="field"><label>Invoice number</label><input id="number" value="INV-0001" oninput="update()"></div>
+      <div class="field"><label>Currency</label><select id="currency" onchange="update()"><option value="RM">RM</option><option value="USD">USD</option><option value="SGD">SGD</option></select></div>
+      <div class="field"><label>Invoice date</label><input id="date" type="date" oninput="update()"></div>
+      <div class="field"><label>Due date</label><input id="due" type="date" oninput="update()"></div>
+    </div>
+  </div>
+  <div class="group">
+    <h2>Customer details</h2>
+    <div class="field"><label>Customer / Company name</label><input id="customer" placeholder="Customer name" oninput="update()"></div>
+    <div class="field"><label>Address, phone and email</label><textarea id="customerInfo" placeholder="Customer address&#10;Phone / Email" oninput="update()"></textarea></div>
+  </div>
+  <div class="group">
+    <h2>Payment information</h2>
+    <div class="field"><label>Payment heading</label><input id="paymentTitle" value="Payment information" oninput="update()"></div>
+    <div class="field"><label>Bank / account details</label><textarea id="payment" placeholder="Bank name&#10;Account name&#10;Account number" oninput="update()"></textarea></div>
+  </div>
+  <div class="group">
+    <h2>Adjustments</h2>
+    <div class="grid2">
+      <div class="field"><label>Discount (RM)</label><input id="discount" type="number" min="0" step=".01" value="0" oninput="update()"></div>
+      <div class="field"><label>Tax (%)</label><input id="tax" type="number" min="0" step=".01" value="0" oninput="update()"></div>
+    </div>
+  </div>
+  <div class="group">
+    <h2>Notes & terms</h2>
+    <div class="field"><label>Notes</label><textarea id="notes" oninput="update()">Thank you for your business.</textarea></div>
+    <div class="field"><label>Terms and conditions</label><textarea id="terms" oninput="update()">Please make payment by the due date. Kindly include the invoice number as payment reference.</textarea></div>
+  </div>
+  <div class="saved">
+    <h2>Saved drafts</h2>
+    <select id="savedList"><option value="">Choose a saved invoice…</option></select>
+    <div class="actions"><button onclick="loadInvoice()">Load</button><button class="danger" onclick="deleteInvoice()">Delete</button></div>
+    <p class="hint">Drafts are stored in this browser on this device. Export or save your PDFs separately.</p>
+  </div>
+</aside>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const today=new Date(); const iso=d=>{const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)};
+$('date').value=iso(today); let due=new Date(today);due.setDate(due.getDate()+7);$('due').value=iso(due);
+let items=[{desc:'Service / product description',qty:1,price:0}];
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function money(n){return $('currency').value+' '+Number(n||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function renderItems(){
+ $('items').innerHTML=items.map((it,i)=>`<tr>
+ <td><input class="itemdesc" aria-label="Description" value="${esc(it.desc)}" oninput="changeItem(${i},'desc',this.value)"></td>
+ <td class="num"><input class="qty" type="number" min="0" step="0.01" value="${it.qty}" oninput="changeItem(${i},'qty',this.value)"></td>
+ <td class="num"><input class="price" type="number" min="0" step="0.01" value="${it.price}" oninput="changeItem(${i},'price',this.value)"></td>
+ <td class="num"><b id="line${i}">${money(it.qty*it.price)}</b></td>
+ <td class="remove-col"><button class="danger" style="padding:5px 8px" onclick="removeItem(${i})">×</button></td></tr>`).join('');
+}
+function changeItem(i,k,v){items[i][k]=k==='desc'?v:(Number(v)||0);updateTotals()}
+function addItem(){items.push({desc:'',qty:1,price:0});renderItems();updateTotals()}
+function removeItem(i){if(items.length===1){items[0]={desc:'',qty:1,price:0}}else items.splice(i,1);renderItems();updateTotals()}
+function updateTotals(){
+ let sub=items.reduce((s,x)=>s+(Number(x.qty)||0)*(Number(x.price)||0),0),disc=Math.max(0,Number($('discount').value)||0),taxRate=Math.max(0,Number($('tax').value)||0),taxable=Math.max(0,sub-disc),tax=taxable*taxRate/100,total=taxable+tax;
+ items.forEach((x,i)=>{let el=$('line'+i);if(el)el.textContent=money((Number(x.qty)||0)*(Number(x.price)||0))});
+ $('subtotal').textContent=money(sub);$('discountOut').textContent='− '+money(disc);$('taxOut').textContent=money(tax);$('grand').textContent=money(total);
+}
+function update(){
+ $('previewBusiness').textContent=$('business').value||'Your Business Name';
+ $('previewAddress').textContent=$('businessAddress').value;
+ $('previewContact').textContent=$('businessContact').value;
+ $('pNumber').textContent=$('number').value||'—';$('pDate').textContent=$('date').value||'—';$('pDue').textContent=$('due').value||'—';
+ $('pCustomer').textContent=$('customer').value||'Customer name';$('pCustomerInfo').textContent=$('customerInfo').value;
+ $('pPaymentTitle').textContent=$('paymentTitle').value;$('pPayment').textContent=$('payment').value;
+ $('pNotes').textContent=$('notes').value;$('pTerms').textContent=$('terms').value;
+ updateTotals();
+}
+function addDefaultItem(){items=[{desc:'Service / product description',qty:1,price:0}];renderItems();update()}
+function newInvoice(){
+ if(!confirm('Start a new invoice? Save your current draft first if needed.'))return;
+ $('number').value=nextNumber();$('customer').value='';$('customerInfo').value='';$('discount').value=0;$('tax').value=0;$('notes').value='Thank you for your business.';
+ $('date').value=iso(new Date());let d=new Date();d.setDate(d.getDate()+7);$('due').value=iso(d);addDefaultItem();
+}
+function nextNumber(){let n=Number(localStorage.getItem('invoiceNext')||1);localStorage.setItem('invoiceNext',n+1);return 'INV-'+String(n).padStart(4,'0')}
+function makePDF(){update();window.print()}
+function collect(){let ids=['business','businessAddress','businessContact','number','currency','date','due','customer','customerInfo','paymentTitle','payment','discount','tax','notes','terms'];let data={};ids.forEach(id=>data[id]=$(id).value);data.items=items;return data}
+function apply(d){Object.keys(d).forEach(k=>{if(k==='items')return;if($(k))$(k).value=d[k]});items=d.items||[];renderItems();update()}
+function saveInvoice(){
+ let d=collect(),key=d.number||'INV-'+Date.now(),all=JSON.parse(localStorage.getItem('invoiceDrafts')||'{}');all[key]=d;localStorage.setItem('invoiceDrafts',JSON.stringify(all));refreshSaved();$('savedList').value=key;alert('Invoice draft saved in this browser.');
+}
+function refreshSaved(){let all=JSON.parse(localStorage.getItem('invoiceDrafts')||'{}'),sel=$('savedList'),current=sel.value;sel.innerHTML='<option value="">Choose a saved invoice…</option>'+Object.keys(all).sort().map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join('');if(all[current])sel.value=current}
+function loadInvoice(){let k=$('savedList').value,all=JSON.parse(localStorage.getItem('invoiceDrafts')||'{}');if(!k||!all[k])return alert('Choose a saved invoice first.');apply(all[k])}
+function deleteInvoice(){let k=$('savedList').value;if(!k)return alert('Choose a saved invoice first.');if(!confirm('Delete saved draft '+k+'?'))return;let all=JSON.parse(localStorage.getItem('invoiceDrafts')||'{}');delete all[k];localStorage.setItem('invoiceDrafts',JSON.stringify(all));refreshSaved()}
+renderItems();update();refreshSaved();
+</script>
+</body>
+</html>
